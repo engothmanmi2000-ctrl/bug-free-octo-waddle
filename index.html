@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#18354b"><link rel="manifest" href="manifest.json">
+<title>رفيق الحفظ</title>
+<style>
+:root{--navy:#18354b;--bg:#f4f6f8;--card:#fff;--muted:#667085;--green:#198754;--line:#e5e9ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#182230}
+header{background:var(--navy);color:white;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+header h1{margin:0 0 5px;font-size:23px}header p{margin:0;color:#d4e0e9;font-size:14px}
+main{max-width:760px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;overflow:auto;margin:0 0 14px}
+nav button,.btn{border:0;border-radius:12px;padding:11px 14px;background:#e8edf2;color:#23394a;font-weight:650;cursor:pointer;white-space:nowrap}
+nav button.active,.primary{background:var(--navy);color:white}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #18223008}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+small,.muted{color:var(--muted)}label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}
+input,textarea,select{width:100%;border:1px solid #d5dce4;border-radius:11px;padding:12px;font:inherit;background:white}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#f0f4f7;border-radius:12px;padding:12px}.stat b{display:block;font-size:22px}
+.task{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}
+.tag{font-size:12px;background:#eef3f6;border-radius:30px;padding:5px 9px;color:#40576a}
+.danger{background:#fff0f0;color:#a12c2c}.good{color:var(--green)}.hidden{display:none!important}
+button:disabled{opacity:.5;cursor:not-allowed}
+.result{white-space:pre-wrap;background:#f7f9fb;border-radius:12px;padding:12px;line-height:1.9}
+.diff{line-height:2.1;white-space:pre-wrap}.wrong{background:#ffe0e0;color:#9b1c1c;text-decoration:underline}.missing{background:#fff0c2;color:#775400}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
+</style></head>
+<body>
+<header><h1>📚 رفيق الحفظ</h1><p>نظّم الحفظ، راجع في موعدك، وتابع تقدمك.</p></header>
+<main>
+<nav id="nav">
+<button class="active" data-page="home">اليوم</button><button data-page="library">مكتبتي</button><button data-page="add">إضافة نص</button><button data-page="settings">الإعدادات</button>
+</nav>
+<section id="home" class="page">
+<div class="card"><h2>برنامج اليوم</h2><div class="stats"><div class="stat"><b id="dueCount">0</b><small>مهام مستحقة</small></div><div class="stat"><b id="totalCount">0</b><small>نصوص محفوظة</small></div><div class="stat"><b id="doneCount">0</b><small>مكتملة اليوم</small></div></div></div>
+<div class="card"><h2>المهام المستحقة</h2><div id="tasks"><p class="muted">لا توجد مهام اليوم. أضف نصاً جديداً للبدء.</p></div></div>
+<div class="card"><h3>كيف يعمل الجدول؟</h3><p class="muted">لكل نص: اليوم الأول حفظ، اليوم الثاني مراجعة، اليوم الثالث تثبيت، واليوم الخامس مراجعة طويلة الأمد.</p></div>
+</section>
+<section id="library" class="page hidden"><div class="card"><h2>مكتبة النصوص</h2><div id="libraryList"></div></div></section>
+<section id="add" class="page hidden">
+<div class="card"><h2>إضافة نص جديد</h2>
+<label>عنوان النص</label><input id="title" placeholder="مثلاً: الدرس الأول">
+<label>النص الأصلي (للحفظ الحرفي)</label><textarea id="original" placeholder="الصق النص هنا..."></textarea>
+<label>ملخصي الشخصي لهذا النص</label><textarea id="summary" placeholder="اكتب خلاصة النص بأسلوبك..."></textarea>
+<label>تاريخ بدء الحفظ</label><input id="startDate" type="date">
+<button class="btn primary" id="saveText" style="width:100%;margin-top:14px">حفظ النص وإنشاء جدول المراجعة</button>
+<p id="addMsg" class="muted"></p></div>
+</section>
+<section id="settings" class="page hidden"><div class="card"><h2>الإعدادات</h2>
+<label>وقت التذكير المفضل</label><input id="reminderTime" type="time" value="08:00">
+<button class="btn primary" id="saveSettings" style="margin-top:12px">حفظ الإعدادات</button>
+<p class="muted">هذه النسخة تحفظ الوقت كتفضيل داخل التطبيق. الإشعارات التلقائية ورسائل WhatsApp تحتاجان إلى استضافة وربط خدمة إرسال خارجية في مرحلة لاحقة.</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h3>البيانات</h3><button class="btn" id="exportData">تصدير نسخة احتياطية</button><label class="btn" for="importFile" style="display:inline-block">استيراد نسخة احتياطية</label><input id="importFile" type="file" accept="application/json" class="hidden">
+</div></section>
+<section id="detail" class="page hidden"><div class="card" id="detailContent"></div></section>
+<section id="test" class="page hidden"><div class="card" id="testContent"></div></section>
+</main><footer>نسخة أولية محلية — احفظ نسخة احتياطية من بياناتك دورياً.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem('rafiq_data')||'{"texts":[],"settings":{"time":"08:00"},"completed":[]}');
+function persist(){localStorage.setItem('rafiq_data',JSON.stringify(data));render()}
+function dateAdd(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(page).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));
+$('startDate').value=today();$('reminderTime').value=data.settings.time||'08:00';
+$('saveText').onclick=()=>{
+ const title=$('title').value.trim(),original=$('original').value.trim(),summary=$('summary').value.trim(),start=$('startDate').value||today();
+ if(!title||!original){$('addMsg').textContent='أدخل عنوان النص والنص الأصلي أولاً.';return}
+ data.texts.push({id:Date.now().toString(),title,original,summary,start,created:new Date().toISOString(),results:{}});
+ $('title').value='';$('original').value='';$('summary').value='';$('addMsg').textContent='تم حفظ النص وإنشاء مواعيد المراجعة.';persist();show('home');
+};
+$('saveSettings').onclick=()=>{data.settings.time=$('reminderTime').value;persist();alert('تم حفظ وقت التذكير المفضل.')};
+function dueItems(){let out=[];for(const t of data.texts){[[0,'حفظ جديد'],[1,'مراجعة'],[2,'تثبيت'],[4,'مراجعة طويلة']].forEach(([offset,label],i)=>{let d=dateAdd(t.start,offset),key=i;if(d<=today()&&!t.results[key]?.passed)out.push({t,label,key,d})})}return out.sort((a,b)=>a.d.localeCompare(b.d))}
+function render(){
+ $('totalCount').textContent=data.texts.length;
+ const due=dueItems();$('dueCount').textContent=due.length;
+ $('doneCount').textContent=data.completed.filter(x=>x.date===today()).length;
+ $('tasks').innerHTML=due.length?due.map(x=>`<div class="task"><div style="flex:1"><b>${esc(x.t.title)}</b><br><small>${x.label} · ${x.d===today()?'اليوم':'متأخرة: '+x.d}</small></div><button class="btn primary" onclick="startTest('${x.t.id}',${x.key})">ابدأ</button></div>`).join(''):'<p class="muted">لا توجد مهام مستحقة حالياً.</p>';
+ $('libraryList').innerHTML=data.texts.length?data.texts.map(t=>`<div class="task"><div style="flex:1"><b>${esc(t.title)}</b><br><small>بدأ: ${t.start} · ${t.summary?'له ملخص':'لم يضف ملخص بعد'}</small></div><button class="btn" onclick="openDetail('${t.id}')">فتح</button></div>`).join(''):'<p class="muted">مكتبتك فارغة. أضف أول نص.</p>';
+}
+function openDetail(id){let t=data.texts.find(x=>x.id===id);if(!t)return;
+ $('detailContent').innerHTML=`<button class="btn" onclick="show('library')">رجوع</button><h2 style="margin-top:14px">${esc(t.title)}</h2><h3>النص الأصلي</h3><div class="result">${esc(t.original)}</div><h3 style="margin-top:16px">ملخصي الشخصي</h3><textarea id="editSummary">${esc(t.summary)}</textarea><button class="btn primary" style="margin-top:8px" onclick="saveSummary('${id}')">حفظ الملخص</button><h3 style="margin-top:18px">سجل المراجعات</h3><p class="muted">${Object.entries(t.results||{}).map(([k,v])=>['اليوم 1','اليوم 2','اليوم 3','اليوم 5'][k]+': '+(v.passed?'متقن':'بحاجة لمراجعة')+' ('+v.score+'%)').join('<br>')||'لا توجد محاولات بعد.'}</p><button class="btn danger" onclick="deleteText('${id}')">حذف النص</button>`;
+ show('detail');
+}
+function saveSummary(id){let t=data.texts.find(x=>x.id===id);t.summary=$('editSummary').value;persist();openDetail(id)}
+function deleteText(id){if(confirm('هل تريد حذف هذا النص وملخصه وسجل مراجعاته؟')){data.texts=data.texts.filter(t=>t.id!==id);persist();show('library')}}
+function startTest(id,key){let t=data.texts.find(x=>x.id===id);$('testContent').innerHTML=`<button class="btn" onclick="show('home')">رجوع</button><h2 style="margin-top:14px">${esc(t.title)}</h2><p class="muted">${['حفظ جديد','مراجعة','تثبيت','مراجعة طويلة'][key]} — اكتب النص من ذاكرتك دون النظر إلى الأصل.</p><textarea id="answer" placeholder="اكتب النص كما تحفظه..." style="min-height:190px"></textarea><button class="btn primary" style="width:100%;margin-top:12px" onclick="gradeTest('${id}',${key})">تصحيح التسميع</button><div id="gradeResult"></div>`;show('test')}
+function normalize(s){return s.replace(/\s+/g,' ').trim().replace(/[ًٌٍَُِّْـ]/g,'')}
+function gradeTest(id,key){let t=data.texts.find(x=>x.id===id),a=$('answer').value,orig=normalize(t.original),ans=normalize(a);
+ let A=orig.split(' ').filter(Boolean),B=ans.split(' ').filter(Boolean),dp=Array.from({length:A.length+1},()=>Array(B.length+1).fill(0));
+ for(let i=1;i<=A.length;i++)for(let j=1;j<=B.length;j++)dp[i][j]=A[i-1]===B[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+ let lcs=dp[A.length][B.length],score=A.length?Math.round(lcs/A.length*100):0,passed=score===100;
+ t.results[key]={score,passed,at:new Date().toISOString(),answer:a};
+ data.completed.push({date:today(),id,key,score});persist();
+ $('gradeResult').innerHTML=`<div class="card"><h3>نتيجتك: ${score}% ${passed?'— ممتاز، مطابق تماماً!':'— تحتاج إلى مراجعة'}</h3><p class="muted">عدد كلمات النص: ${A.length} · الكلمات المطابقة بالترتيب: ${lcs}</p><h3>النص الأصلي للمقارنة</h3><div class="result">${esc(t.original)}</div><h3>إجابتك</h3><div class="result">${esc(a)}</div><p class="muted">التصحيح الحالي يقيس تطابق الكلمات وترتيبها، وقد يحتاج مراجعة بشرية في حالات الترقيم أو اختلافات الكتابة.</p><button class="btn" onclick="show('home')">العودة لبرنامج اليوم</button></div>`;
+}
+$('exportData').onclick=async()=>{const json=JSON.stringify(data,null,2),P=window.Capacitor&&Capacitor.Plugins;
+if(P&&P.Filesystem&&P.Share){try{const r=await P.Filesystem.writeFile({path:'rafiq-backup.json',data:json,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:'نسخة احتياطية - رفيق الحفظ',url:r.uri,dialogTitle:'حفظ النسخة الاحتياطية'});return}catch(e){if(e&&/cancel/i.test(e.message||''))return}}
+let blob=new Blob([json],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rafiq-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.texts))throw 0;data=x;persist();alert('تم استيراد البيانات.')}catch{alert('ملف النسخة الاحتياطية غير صالح.')}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script></body></html>
